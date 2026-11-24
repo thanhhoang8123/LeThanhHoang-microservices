@@ -1,0 +1,18 @@
+# Maven
+**/target/
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
