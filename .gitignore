@@ -25,3 +25,5 @@ Thumbs.db
 !/docs/project/
 /docs/project/*
 !/docs/project/*.md
+
+/docs/project/*.md
