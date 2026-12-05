@@ -1,5 +1,7 @@
 package com.atl.shippingrequestservice.service.impl;
 
+import com.atl.shippingrequestservice.client.CustomerClient;
+import com.atl.shippingrequestservice.client.dto.CustomerLookupResponse;
 import com.atl.shippingrequestservice.dto.request.*;
 import com.atl.shippingrequestservice.dto.response.ShippingRequestParcelResponse;
 import com.atl.shippingrequestservice.dto.response.ShippingRequestResponse;
@@ -28,19 +30,31 @@ public class ShippingRequestServiceImpl implements ShippingRequestService {
     private final ShippingRequestRepository requestRepo;
     private final ShippingRequestParcelRepository parcelRepo;
     private final ShippingRequestMapper mapper;
+    private final CustomerClient customerClient;
 
     public ShippingRequestServiceImpl(
             ShippingRequestRepository requestRepo,
             ShippingRequestParcelRepository parcelRepo,
-            ShippingRequestMapper mapper
+            ShippingRequestMapper mapper,
+            CustomerClient customerClient
     ) {
         this.requestRepo = requestRepo;
         this.parcelRepo = parcelRepo;
         this.mapper = mapper;
+        this.customerClient = customerClient;
     }
 
     @Override
     public ShippingRequestResponse create(CreateShippingRequestDto dto) {
+        CustomerLookupResponse customer = customerClient.getById(dto.customerId());
+        if (customer.status() != CustomerLookupResponse.Status.ACTIVE) {
+            throw new BusinessException(
+                    "CUSTOMER_INACTIVE",
+                    "Người gửi phải là khách hàng đang hoạt động",
+                    HttpStatus.CONFLICT
+            );
+        }
+
         ShippingRequest entity = new ShippingRequest();
         entity.setRequestCode(generateRequestCode());
         entity.setCustomerId(dto.customerId());
@@ -178,6 +192,20 @@ public class ShippingRequestServiceImpl implements ShippingRequestService {
         }
         entity.setStatus(ShippingRequestStatus.CANCELLED);
         return mapper.toResponse(requestRepo.save(entity));
+    }
+
+    @Override
+    public void deleteDraft(Long id) {
+        ShippingRequest entity = requireRequest(id);
+        if (entity.getStatus() != ShippingRequestStatus.DRAFT || entity.getShipmentId() != null) {
+            throw new BusinessException(
+                    "REQUEST_NOT_DELETABLE",
+                    "Chỉ có thể xóa Shipping Request ở trạng thái DRAFT chưa tạo Shipment",
+                    HttpStatus.CONFLICT
+            );
+        }
+        // Parcel rows are removed through the existing cascade/orphan-removal relationship.
+        requestRepo.delete(entity);
     }
 
     @Override

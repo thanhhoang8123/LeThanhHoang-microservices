@@ -27,6 +27,8 @@ public interface ShippingRequestService {
 
     ShippingRequestResponse cancel(Long id);
 
+    void deleteDraft(Long id);
+
     List<ShippingRequestParcelResponse> getParcels(Long requestId);
 
     ShippingRequestParcelResponse addParcel(Long requestId, ParcelLineRequest dto);
