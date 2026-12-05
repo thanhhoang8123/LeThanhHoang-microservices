@@ -16,3 +16,12 @@
 # OS
 .DS_Store
 Thumbs.db
+
+**/.github
+**/docs
+
+!/docs/
+/docs/*
+!/docs/project/
+/docs/project/*
+!/docs/project/*.md
