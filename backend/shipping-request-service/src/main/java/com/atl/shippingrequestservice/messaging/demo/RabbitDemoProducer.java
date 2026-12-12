@@ -17,4 +17,8 @@ public class RabbitDemoProducer {
     public void sendString(String text) {
         rabbitTemplate.convertAndSend(MessagingContract.DEMO_EXCHANGE, MessagingContract.DEMO_STRING_QUEUE, text);
     }
+
+    public void sendJson(EmailDemoMessage message) {
+        rabbitTemplate.convertAndSend(MessagingContract.DEMO_EXCHANGE, MessagingContract.DEMO_JSON_QUEUE, message);
+    }
 }

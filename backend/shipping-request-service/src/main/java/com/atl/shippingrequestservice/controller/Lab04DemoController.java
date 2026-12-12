@@ -1,7 +1,9 @@
 package com.atl.shippingrequestservice.controller;
 
+import com.atl.shippingrequestservice.messaging.demo.EmailDemoMessage;
 import com.atl.shippingrequestservice.messaging.demo.RabbitDemoProducer;
 import com.atl.shippingrequestservice.service.Lab04AsyncDemoService;
+import jakarta.validation.Valid;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -45,5 +47,11 @@ public class Lab04DemoController {
         }
         rabbitDemoProducer.sendString(message);
         return "Message String đã được gửi vào RabbitMQ";
+    }
+
+    @PostMapping("/message/json")
+    public String sendJson(@Valid @RequestBody EmailDemoMessage message) {
+        rabbitDemoProducer.sendJson(message);
+        return "Message JSON đã được gửi vào RabbitMQ";
     }
 }

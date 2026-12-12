@@ -23,4 +23,15 @@ public class RabbitDemoConsumer {
         }
         System.out.printf("Lab 04 String Consumer [%s] hoàn tất xử lý%n", Thread.currentThread().getName());
     }
+
+    @RabbitListener(queues = MessagingContract.DEMO_JSON_QUEUE)
+    public void receiveJson(EmailDemoMessage message) throws InterruptedException {
+        System.out.printf("Lab 04 JSON Consumer [%s]: request=%s recipient=%s message=%s%n",
+                Thread.currentThread().getName(), message.requestCode(), message.recipient(), message.message());
+        if (consumerDelayMs > 0) {
+            Thread.sleep(consumerDelayMs);
+        }
+        System.out.printf("Lab 04 JSON Consumer [%s] hoàn tất xử lý request=%s%n",
+                Thread.currentThread().getName(), message.requestCode());
+    }
 }
