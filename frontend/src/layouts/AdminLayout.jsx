@@ -11,6 +11,7 @@ function AdminLayout({ children, pathname }) {
         </AppLink>
         <nav className="site-navigation" aria-label="Điều hướng quản trị">
           <AppLink className={pathname.startsWith('/admin/requests') || pathname === '/admin' ? 'active' : ''} href="/admin/requests">Yêu cầu vận chuyển</AppLink>
+          <AppLink className={pathname.startsWith('/admin/shipments') ? 'active' : ''} href="/admin/shipments">Vận đơn</AppLink>
           <AppLink className={pathname.startsWith('/admin/customers') ? 'active' : ''} href="/admin/customers">Khách hàng</AppLink>
           <AppLink href="/">Giao diện Client</AppLink>
         </nav>

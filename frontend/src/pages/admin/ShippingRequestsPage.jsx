@@ -195,6 +195,28 @@ function ShippingRequestsPage() {
       {selected && <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelected(null) }}><section className="admin-modal admin-modal-wide" role="dialog" aria-modal="true" aria-labelledby="request-detail-title">
         <div className="panel-heading"><div><span className="card-kicker">CHI TIẾT YÊU CẦU</span><h2 id="request-detail-title">{selected.requestCode}</h2></div><button className="icon-button" onClick={() => setSelected(null)} aria-label="Đóng">×</button></div>
         <dl className="detail-grid"><dt>ID Customer</dt><dd>{selected.customerId}</dd><dt>Trạng thái</dt><dd><span className="status-chip">{selected.status}</span></dd><dt>Người gửi</dt><dd>{selected.senderName} · {selected.senderPhone}<br />{selected.senderAddress}</dd><dt>Người nhận</dt><dd>{selected.receiverName} · {selected.receiverPhone}<br />{selected.receiverAddress}</dd><dt>COD</dt><dd>{Number(selected.codAmount ?? 0).toLocaleString('vi-VN')} ₫</dd><dt>Phí dự kiến</dt><dd>{Number(selected.estimatedFee ?? 0).toLocaleString('vi-VN')} ₫</dd><dt>Ghi chú</dt><dd>{selected.note || '—'}</dd>{selected.rejectionReason && <><dt>Lý do từ chối</dt><dd>{selected.rejectionReason}</dd></>}</dl>
+        {selected.status === 'ACCEPTED' && (
+          <div className="admin-alert info" role="status">
+            <span>
+              {selected.shipmentId
+                ? `Shipment đã tạo: ${selected.shipmentId}`
+                : 'Shipment đang được tạo bất đồng bộ qua RabbitMQ. Nhấn làm mới để kiểm tra kết quả.'}
+            </span>
+            <button
+              className="text-action"
+              type="button"
+              onClick={async () => {
+                try {
+                  await refreshSelected(selected.id)
+                } catch (e) {
+                  setError(getApiErrorMessage(e))
+                }
+              }}
+            >
+              Làm mới
+            </button>
+          </div>
+        )}
         <div className="request-actions">
           {canEdit && <button className="button button-secondary" onClick={() => beginEdit(selected)}>Sửa thông tin</button>}
           {selected.status === 'DRAFT' && <button className="button button-secondary danger-button" disabled={loading} onClick={() => window.confirm('Xóa vĩnh viễn bản nháp này và các kiện dự kiến?') && performAction('Đã xóa bản nháp.', shippingRequestService.deleteDraft)}>Xóa bản nháp</button>}

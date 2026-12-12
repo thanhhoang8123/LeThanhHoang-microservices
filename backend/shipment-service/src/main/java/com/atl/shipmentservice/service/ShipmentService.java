@@ -4,7 +4,10 @@ import com.atl.contract.shipping.ShipmentCreatedEvent;
 import com.atl.contract.shipping.ShippingRequestAcceptedEvent;
 import com.atl.shipmentservice.dto.ShipmentResponse;
 import com.atl.shipmentservice.entity.Shipment;
+import com.atl.shipmentservice.entity.ShipmentStatus;
 import com.atl.shipmentservice.repository.ShipmentRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,10 +52,46 @@ public class ShipmentService {
     }
 
     @Transactional(readOnly = true)
+    public Page<ShipmentResponse> search(ShipmentStatus status, Pageable pageable) {
+        Page<Shipment> page = status == null
+                ? repository.findAll(pageable)
+                : repository.findByStatus(status, pageable);
+        return page.map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public ShipmentResponse getById(Long id) {
+        Shipment shipment = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shipment not found"));
+        return toResponse(shipment);
+    }
+
+    @Transactional(readOnly = true)
     public ShipmentResponse getBySourceRequestId(Long requestId) {
         Shipment shipment = repository.findBySourceRequestId(requestId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shipment not found for source request"));
         return toResponse(shipment);
+    }
+
+    @Transactional(readOnly = true)
+    public ShipmentResponse getByTrackingNumber(String trackingNumber) {
+        Shipment shipment = repository.findByTrackingNumber(trackingNumber.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shipment not found for tracking number"));
+        return toResponse(shipment);
+    }
+
+    @Transactional
+    public ShipmentResponse updateStatus(Long id, ShipmentStatus newStatus) {
+        Shipment shipment = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shipment not found"));
+        if (shipment.getStatus() == ShipmentStatus.DELIVERED || shipment.getStatus() == ShipmentStatus.CANCELLED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể thay đổi trạng thái vận đơn đã hoàn tất hoặc đã hủy (" + shipment.getStatus() + ")"
+            );
+        }
+        shipment.setStatus(newStatus);
+        return toResponse(repository.save(shipment));
     }
 
     private void validate(ShippingRequestAcceptedEvent event) {

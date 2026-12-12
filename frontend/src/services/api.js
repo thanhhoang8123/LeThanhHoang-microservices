@@ -11,3 +11,4 @@ function createApiClient(environmentKey, fallbackUrl) {
 
 export const shippingRequestClient = createApiClient('VITE_API_BASE_URL', 'http://localhost:8082')
 export const customerClient = createApiClient('VITE_CUSTOMER_API_BASE_URL', 'http://localhost:8081')
+export const shipmentClient = createApiClient('VITE_SHIPMENT_API_BASE_URL', 'http://localhost:8083')

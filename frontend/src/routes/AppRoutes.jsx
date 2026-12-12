@@ -1,6 +1,7 @@
 import AdminLayout from '../layouts/AdminLayout.jsx'
 import ClientLayout from '../layouts/ClientLayout.jsx'
 import CustomersPage from '../pages/admin/CustomersPage.jsx'
+import ShipmentsPage from '../pages/admin/ShipmentsPage.jsx'
 import ShippingRequestsPage from '../pages/admin/ShippingRequestsPage.jsx'
 import ClientShippingRequestPage from '../pages/client/ClientShippingRequestPage.jsx'
 import { navigate, usePathname } from './navigation.js'
@@ -11,6 +12,9 @@ function AppRoutes() {
   if (pathname === '/') return <ClientLayout><ClientShippingRequestPage /></ClientLayout>
   if (pathname === '/admin' || pathname === '/admin/requests') {
     return <AdminLayout pathname={pathname}><ShippingRequestsPage /></AdminLayout>
+  }
+  if (pathname === '/admin/shipments') {
+    return <AdminLayout pathname={pathname}><ShipmentsPage /></AdminLayout>
   }
   if (pathname === '/admin/customers') {
     return <AdminLayout pathname={pathname}><CustomersPage /></AdminLayout>
