@@ -22,6 +22,7 @@ public interface ShippingRequestService {
     ShippingRequestResponse submit(Long id);
 
     ShippingRequestResponse accept(Long id);
+    void attachShipment(Long id, String shipmentId);
 
     ShippingRequestResponse reject(Long id, RejectShippingRequestDto dto);
 

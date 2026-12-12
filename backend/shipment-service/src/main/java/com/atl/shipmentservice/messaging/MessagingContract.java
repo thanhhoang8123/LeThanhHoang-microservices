@@ -1,0 +1,13 @@
+package com.atl.shipmentservice.messaging;
+
+public final class MessagingContract {
+    public static final String EXCHANGE = "atl.shipping.events";
+    public static final String SHIPPING_REQUEST_ACCEPTED = "shipping-request.accepted";
+    public static final String SHIPMENT_CREATED = "shipment.created";
+    public static final String SHIPPING_REQUEST_ACCEPTED_QUEUE = "shipment.shipping-request-accepted";
+    public static final String DEAD_LETTER_EXCHANGE = "atl.shipping.events.dlx";
+    public static final String SHIPPING_REQUEST_ACCEPTED_DEAD_QUEUE = "shipment.shipping-request-accepted.dead";
+
+    private MessagingContract() {
+    }
+}

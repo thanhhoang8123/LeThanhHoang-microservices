@@ -11,6 +11,7 @@ import com.atl.shippingrequestservice.entity.ShippingRequestStatus;
 import com.atl.shippingrequestservice.exception.BusinessException;
 import com.atl.shippingrequestservice.exception.ResourceNotFoundException;
 import com.atl.shippingrequestservice.mapper.ShippingRequestMapper;
+import com.atl.shippingrequestservice.messaging.outbox.ShippingRequestOutboxService;
 import com.atl.shippingrequestservice.repository.ShippingRequestParcelRepository;
 import com.atl.shippingrequestservice.repository.ShippingRequestRepository;
 import com.atl.shippingrequestservice.service.impl.ShippingRequestServiceImpl;
@@ -56,7 +57,8 @@ class ShippingRequestServiceUnitTests {
                 requestRepository,
                 parcelRepository,
                 new ShippingRequestMapper(),
-                customerClient
+                customerClient,
+                org.mockito.Mockito.mock(ShippingRequestOutboxService.class)
         );
         validator = Validation.buildDefaultValidatorFactory().getValidator();
     }

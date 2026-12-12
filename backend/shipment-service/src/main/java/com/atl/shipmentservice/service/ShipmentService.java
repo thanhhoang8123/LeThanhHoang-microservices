@@ -1,0 +1,86 @@
+package com.atl.shipmentservice.service;
+
+import com.atl.contract.shipping.ShipmentCreatedEvent;
+import com.atl.contract.shipping.ShippingRequestAcceptedEvent;
+import com.atl.shipmentservice.dto.ShipmentResponse;
+import com.atl.shipmentservice.entity.Shipment;
+import com.atl.shipmentservice.repository.ShipmentRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.UUID;
+
+@Service
+public class ShipmentService {
+    private final ShipmentRepository repository;
+
+    public ShipmentService(ShipmentRepository repository) {
+        this.repository = repository;
+    }
+
+    @Transactional
+    public ShipmentCreatedEvent createFromAcceptedRequest(ShippingRequestAcceptedEvent event) {
+        validate(event);
+        Shipment shipment = repository.findBySourceRequestId(event.requestId()).orElseGet(() -> {
+            Shipment created = new Shipment();
+            created.setShipmentCode("SHP-" + event.requestId());
+            created.setTrackingNumber("ATL" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase());
+            created.setSourceRequestId(event.requestId());
+            created.setSourceRequestCode(event.requestCode());
+            created.setCustomerId(event.customerId());
+            created.setSenderName(event.senderName());
+            created.setSenderPhone(event.senderPhone());
+            created.setSenderAddress(event.senderAddress());
+            created.setReceiverName(event.receiverName());
+            created.setReceiverPhone(event.receiverPhone());
+            created.setReceiverAddress(event.receiverAddress());
+            created.setDeclaredValue(event.declaredValue());
+            created.setCodAmount(event.codAmount());
+            created.setShippingFee(event.estimatedFee());
+            event.parcels().forEach(parcel -> created.addParcel(new com.atl.shipmentservice.entity.ShipmentParcel(
+                    parcel.description(), nextTrackingCode(), parcel.quantity(), parcel.weightGram(),
+                    parcel.lengthCm(), parcel.widthCm(), parcel.heightCm())));
+            return repository.save(created);
+        });
+        return new ShipmentCreatedEvent(UUID.randomUUID(), event.requestId(), shipment.getShipmentCode(),
+                shipment.getTrackingNumber(), shipment.getCreatedAt() == null ? java.time.Instant.now() : shipment.getCreatedAt());
+    }
+
+    @Transactional(readOnly = true)
+    public ShipmentResponse getBySourceRequestId(Long requestId) {
+        Shipment shipment = repository.findBySourceRequestId(requestId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shipment not found for source request"));
+        return toResponse(shipment);
+    }
+
+    private void validate(ShippingRequestAcceptedEvent event) {
+        if (event == null || event.eventId() == null || event.requestId() == null || event.requestId() <= 0
+                || blank(event.requestCode()) || event.customerId() == null
+                || blank(event.senderName()) || blank(event.senderPhone()) || blank(event.senderAddress())
+                || blank(event.receiverName()) || blank(event.receiverPhone()) || blank(event.receiverAddress())
+                || event.parcels() == null || event.parcels().isEmpty()) {
+            throw new IllegalArgumentException("Invalid shipping-request.accepted event");
+        }
+        boolean invalidParcel = event.parcels().stream().anyMatch(p -> p == null || blank(p.description())
+                || p.quantity() == null || p.quantity() <= 0);
+        if (invalidParcel) throw new IllegalArgumentException("Event contains an invalid parcel");
+    }
+
+    private boolean blank(String value) { return value == null || value.isBlank(); }
+
+    private ShipmentResponse toResponse(Shipment shipment) {
+        return new ShipmentResponse(shipment.getId(), shipment.getShipmentCode(), shipment.getTrackingNumber(),
+                shipment.getSourceRequestId(), shipment.getSourceRequestCode(), shipment.getCustomerId(),
+                shipment.getSenderName(), shipment.getSenderPhone(), shipment.getSenderAddress(),
+                shipment.getReceiverName(), shipment.getReceiverPhone(), shipment.getReceiverAddress(),
+                shipment.getDeclaredValue(), shipment.getCodAmount(), shipment.getShippingFee(), shipment.getStatus(), shipment.getCreatedAt(),
+                shipment.getParcels().stream().map(p -> new ShipmentResponse.Parcel(p.getId(), p.getDescription(), p.getTrackingCode(),
+                        p.getQuantity(), p.getWeightGram(), p.getLengthCm(), p.getWidthCm(), p.getHeightCm())).toList());
+    }
+
+    private String nextTrackingCode() {
+        return "ATL" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
+    }
+}

@@ -9,6 +9,7 @@ import com.atl.shippingrequestservice.entity.*;
 import com.atl.shippingrequestservice.exception.BusinessException;
 import com.atl.shippingrequestservice.exception.ResourceNotFoundException;
 import com.atl.shippingrequestservice.mapper.ShippingRequestMapper;
+import com.atl.shippingrequestservice.messaging.outbox.ShippingRequestOutboxService;
 import com.atl.shippingrequestservice.repository.ShippingRequestParcelRepository;
 import com.atl.shippingrequestservice.repository.ShippingRequestRepository;
 import com.atl.shippingrequestservice.service.ShippingRequestService;
@@ -31,17 +32,20 @@ public class ShippingRequestServiceImpl implements ShippingRequestService {
     private final ShippingRequestParcelRepository parcelRepo;
     private final ShippingRequestMapper mapper;
     private final CustomerClient customerClient;
+    private final ShippingRequestOutboxService outboxService;
 
     public ShippingRequestServiceImpl(
             ShippingRequestRepository requestRepo,
             ShippingRequestParcelRepository parcelRepo,
             ShippingRequestMapper mapper,
-            CustomerClient customerClient
+            CustomerClient customerClient,
+            ShippingRequestOutboxService outboxService
     ) {
         this.requestRepo = requestRepo;
         this.parcelRepo = parcelRepo;
         this.mapper = mapper;
         this.customerClient = customerClient;
+        this.outboxService = outboxService;
     }
 
     @Override
@@ -152,7 +156,30 @@ public class ShippingRequestServiceImpl implements ShippingRequestService {
         }
         entity.setStatus(ShippingRequestStatus.ACCEPTED);
         entity.setRejectionReason(null);
-        return mapper.toResponse(requestRepo.save(entity));
+        ShippingRequest accepted = requestRepo.save(entity);
+        outboxService.queueAccepted(accepted);
+        return mapper.toResponse(accepted);
+    }
+
+    @Override
+    public void attachShipment(Long id, String shipmentId) {
+        ShippingRequest entity = requireRequest(id);
+        if (entity.getStatus() != ShippingRequestStatus.ACCEPTED) {
+            throw new BusinessException(
+                    "REQUEST_NOT_ACCEPTED",
+                    "Chỉ có thể liên kết Shipment với Shipping Request đã được chấp nhận",
+                    HttpStatus.CONFLICT
+            );
+        }
+        if (entity.getShipmentId() != null && !entity.getShipmentId().equals(shipmentId)) {
+            throw new BusinessException(
+                    "SHIPMENT_ALREADY_LINKED",
+                    "Shipping Request đã được liên kết với một Shipment khác",
+                    HttpStatus.CONFLICT
+            );
+        }
+        entity.setShipmentId(shipmentId);
+        requestRepo.save(entity);
     }
 
     @Override
