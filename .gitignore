@@ -12,6 +12,8 @@
 
 # Logs
 *.log
+**/logs/
+*.log.*
 
 # OS
 .DS_Store
@@ -20,10 +22,12 @@ Thumbs.db
 **/.github
 
 
+!/README.md
 !/docs/
 /docs/*
-!/docs/project/
-/docs/project/*
-!/docs/project/*.md
-
-/docs/project/*.md
+!/docs/labs/
+/docs/labs/*
+!/docs/labs/ATL-Lab05-Checklist.md
+!/docs/postman/
+/docs/postman/*
+!/docs/postman/ATL-Phase1-Lab05.postman_collection.json
