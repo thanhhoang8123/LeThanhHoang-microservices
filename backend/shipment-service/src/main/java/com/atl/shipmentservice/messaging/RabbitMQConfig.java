@@ -56,6 +56,35 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    Queue deliveryUpdatesQueue() {
+        return QueueBuilder.durable(MessagingContract.DELIVERY_UPDATES_QUEUE)
+                .deadLetterExchange(MessagingContract.DEAD_LETTER_EXCHANGE)
+                .deadLetterRoutingKey(MessagingContract.DELIVERY_UPDATES_DEAD_QUEUE)
+                .build();
+    }
+
+    @Bean
+    Binding deliveryUpdatesBinding(@Qualifier("deliveryUpdatesQueue") Queue deliveryUpdatesQueue,
+                                   TopicExchange atlShippingEventsExchange) {
+        return BindingBuilder.bind(deliveryUpdatesQueue)
+                .to(atlShippingEventsExchange)
+                .with(MessagingContract.DELIVERY_STATUS_UPDATED);
+    }
+
+    @Bean
+    Queue deliveryUpdatesDeadQueue() {
+        return new Queue(MessagingContract.DELIVERY_UPDATES_DEAD_QUEUE, true);
+    }
+
+    @Bean
+    Binding deliveryUpdatesDeadBinding(@Qualifier("deliveryUpdatesDeadQueue") Queue deliveryUpdatesDeadQueue,
+                                       DirectExchange shippingDeadLetterExchange) {
+        return BindingBuilder.bind(deliveryUpdatesDeadQueue)
+                .to(shippingDeadLetterExchange)
+                .with(MessagingContract.DELIVERY_UPDATES_DEAD_QUEUE);
+    }
+
+    @Bean
     JacksonJsonMessageConverter rabbitJsonMessageConverter() {
         return new JacksonJsonMessageConverter(
                 JsonMapper.builder().findAndAddModules().build(),

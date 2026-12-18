@@ -10,6 +10,7 @@ import java.util.Optional;
 
 public interface ShipmentRepository extends JpaRepository<Shipment, Long> {
     Optional<Shipment> findBySourceRequestId(Long sourceRequestId);
+    Optional<Shipment> findByShipmentCode(String shipmentCode);
     Optional<Shipment> findByTrackingNumber(String trackingNumber);
     Page<Shipment> findByStatus(ShipmentStatus status, Pageable pageable);
 }

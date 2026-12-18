@@ -1,11 +1,14 @@
 package com.atl.shipmentservice.service;
 
+import com.atl.contract.shipping.DeliveryStatusUpdatedEvent;
 import com.atl.contract.shipping.ShipmentCreatedEvent;
 import com.atl.contract.shipping.ShippingRequestAcceptedEvent;
 import com.atl.shipmentservice.dto.ShipmentResponse;
 import com.atl.shipmentservice.entity.Shipment;
 import com.atl.shipmentservice.entity.ShipmentStatus;
 import com.atl.shipmentservice.repository.ShipmentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -17,6 +20,7 @@ import java.util.UUID;
 
 @Service
 public class ShipmentService {
+    private static final Logger log = LoggerFactory.getLogger(ShipmentService.class);
     private final ShipmentRepository repository;
 
     public ShipmentService(ShipmentRepository repository) {
@@ -92,6 +96,34 @@ public class ShipmentService {
         }
         shipment.setStatus(newStatus);
         return toResponse(repository.save(shipment));
+    }
+
+    @Transactional
+    public void applyDeliveryUpdate(DeliveryStatusUpdatedEvent event) {
+        if (event == null || blank(event.shipmentCode()) || blank(event.taskStatus())) {
+            throw new IllegalArgumentException("Invalid delivery.status-updated event");
+        }
+        Shipment shipment = repository.findByShipmentCode(event.shipmentCode())
+                .orElseThrow(() -> new IllegalArgumentException("Shipment not found: " + event.shipmentCode()));
+        if (shipment.getStatus() == ShipmentStatus.DELIVERED || shipment.getStatus() == ShipmentStatus.CANCELLED) {
+            log.info("Ignoring delivery update for terminal shipment {} (status={})",
+                    shipment.getShipmentCode(), shipment.getStatus());
+            return;
+        }
+        ShipmentStatus mapped = switch (event.taskStatus()) {
+            case "ASSIGNED" -> ShipmentStatus.PICKUP_SCHEDULED;
+            case "PICKED_UP" -> ShipmentStatus.PICKED_UP;
+            case "OUT_FOR_DELIVERY" -> ShipmentStatus.OUT_FOR_DELIVERY;
+            case "DELIVERED" -> ShipmentStatus.DELIVERED;
+            case "FAILED_DELIVERY" -> ShipmentStatus.FAILED_DELIVERY;
+            default -> null;
+        };
+        if (mapped == null || mapped == shipment.getStatus()) {
+            return;
+        }
+        shipment.setStatus(mapped);
+        repository.save(shipment);
+        log.info("Synced shipment {} status -> {} from Dispatch event", shipment.getShipmentCode(), mapped);
     }
 
     private void validate(ShippingRequestAcceptedEvent event) {
