@@ -1,0 +1,539 @@
+{
+  "info": {
+    "name": "ATL Lab 05 local",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Tạo khách mẫu",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8081/api/v1/customers",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerType\": \"INDIVIDUAL\",\n  \"fullName\": \"Khách Lab\",\n  \"phone\": \"00{{suffix}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "['customerId','driverId','requestId','taskId'].forEach(k => pm.collectionVariables.unset(k));",
+              "pm.collectionVariables.set('suffix', String(Date.now()).slice(-8));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set('customerId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xem khách",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8081/api/v1/customers/{{customerId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACTIVE', () => pm.expect(pm.response.json().status).to.eql('ACTIVE'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sửa khách",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:8081/api/v1/customers/{{customerId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerType\": \"INDIVIDUAL\",\n  \"fullName\": \"Khách Lab 5\",\n  \"phone\": \"00{{suffix}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tạo tài xế",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8084/api/v1/admin/drivers",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Tài xế Lab\",\n  \"phone\": \"01{{suffix}}\",\n  \"vehiclePlate\": \"LAB-{{suffix}}\",\n  \"zone\": \"HCM\",\n  \"status\": \"AVAILABLE\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set('driverId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xem tài xế",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8084/api/v1/admin/drivers/{{driverId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('AVAILABLE', () => pm.expect(pm.response.json().status).to.eql('AVAILABLE'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sửa tài xế",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:8084/api/v1/admin/drivers/{{driverId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Tài xế Lab\",\n  \"phone\": \"01{{suffix}}\",\n  \"vehiclePlate\": \"LAB-{{suffix}}\",\n  \"zone\": \"HCM 1\",\n  \"status\": \"AVAILABLE\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tạo yêu cầu qua Customer API",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8082/api/v1/admin/shipping-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"saveAsDraft\": true,\n  \"customerId\": {{customerId}},\n  \"senderName\": \"Khách Lab 5\",\n  \"senderPhone\": \"00{{suffix}}\",\n  \"senderAddress\": \"Điểm gửi mẫu\",\n  \"receiverName\": \"Người nhận mẫu\",\n  \"receiverPhone\": \"0000000000\",\n  \"receiverAddress\": \"Điểm nhận mẫu\",\n  \"declaredValue\": 100000,\n  \"codAmount\": 0,\n  \"estimatedFee\": 20000,\n  \"parcels\": [\n    {\n      \"description\": \"Hồ sơ\",\n      \"quantity\": 1,\n      \"weightGram\": 500\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set('requestId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "submit",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8082/api/v1/admin/shipping-requests/{{requestId}}/submit",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "accept",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8082/api/v1/admin/shipping-requests/{{requestId}}/accept",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chờ RabbitMQ tạo vận đơn",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8083/api/v1/admin/shipments/by-source-request/{{requestId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tìm nhiệm vụ theo yêu cầu",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8084/api/v1/admin/delivery-tasks?size=50&sort=createdAt,desc",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const task = pm.response.json().content.find(x => String(x.sourceRequestId) === String(pm.collectionVariables.get('requestId')));",
+              "pm.test('Đúng nhiệm vụ', () => pm.expect(task).to.exist);",
+              "if (task) pm.collectionVariables.set('taskId', task.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Phân công qua Shipment API",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8084/api/v1/admin/delivery-tasks/{{taskId}}/assign",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"driverId\": {{driverId}}\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('ASSIGNED', () => pm.expect(pm.response.json().status).to.eql('ASSIGNED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chặn giao vượt bước",
+      "request": {
+        "method": "PATCH",
+        "url": "http://localhost:8084/api/v1/admin/delivery-tasks/{{taskId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"DELIVERED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PICKED_UP",
+      "request": {
+        "method": "PATCH",
+        "url": "http://localhost:8084/api/v1/admin/delivery-tasks/{{taskId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"PICKED_UP\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('PICKED_UP', () => pm.expect(pm.response.json().status).to.eql('PICKED_UP'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "OUT_FOR_DELIVERY",
+      "request": {
+        "method": "PATCH",
+        "url": "http://localhost:8084/api/v1/admin/delivery-tasks/{{taskId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"OUT_FOR_DELIVERY\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('OUT_FOR_DELIVERY', () => pm.expect(pm.response.json().status).to.eql('OUT_FOR_DELIVERY'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELIVERED",
+      "request": {
+        "method": "PATCH",
+        "url": "http://localhost:8084/api/v1/admin/delivery-tasks/{{taskId}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"DELIVERED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('DELIVERED', () => pm.expect(pm.response.json().status).to.eql('DELIVERED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chờ đồng bộ vận đơn",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8083/api/v1/admin/shipments/by-source-request/{{requestId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('DELIVERED', () => pm.expect(pm.response.json().status).to.eql('DELIVERED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ngừng hoạt động khách mẫu",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:8081/api/v1/customers/{{customerId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Giữ tài xế có lịch sử",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:8084/api/v1/admin/drivers/{{driverId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tạo tài xế riêng để thử xóa",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8084/api/v1/admin/drivers",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Tài xế Lab\",\n  \"phone\": \"02{{suffix}}\",\n  \"vehiclePlate\": \"TEST-{{suffix}}\",\n  \"zone\": \"HCM\",\n  \"status\": \"AVAILABLE\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset('tempDriverId');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set('tempDriverId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xóa tài xế chưa có nhiệm vụ",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:8084/api/v1/admin/drivers/{{tempDriverId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
